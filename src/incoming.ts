@@ -49,6 +49,11 @@ export function plainFor(step: KeepStep): string {
  */
 export function keepAlert(step: KeepStep, reason: string | null, testBuild: boolean): string {
   const text = reason && reason.trim() ? reason.trim() : plainFor(step);
+  return withStep(text, step, testBuild);
+}
+
+/** A plain sentence, with the step that failed added in test builds only. */
+export function withStep(text: string, step: string, testBuild: boolean): string {
   return testBuild ? `${text} (Step: ${step}.)` : text;
 }
 

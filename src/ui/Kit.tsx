@@ -22,13 +22,15 @@
  *   Drawer     a sheet from the bottom over a dimmed page
  */
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Pressable, PressableProps, ScrollView, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Modal, Pressable, PressableProps, ScrollView, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAIN_BUTTON, TOUCH, Theme, radius, space, type } from '../theme';
 import type { Kind } from '../filetypes';
 import { typeInfo } from '../filetypes';
 import Glyph, { GlyphName } from './Glyph';
 import { MODAL_ANIMATION, tick } from './motion';
+import { useKeyboardOverlap } from './keyboard';
+import { drawerMaxHeight } from '../layout';
 
 export function Tap({
   style,
@@ -320,11 +322,14 @@ export function Notice({ theme, text, top }: { theme: Theme; text: string | null
 /** A sheet from the bottom over a dimmed page. Fades in. Shrinks above the keyboard and scrolls. */
 export function Drawer({ theme, visible, onClose, children, title, scroll = true }: { theme: Theme; visible: boolean; onClose: () => void; children: React.ReactNode; title?: string; scroll?: boolean }) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  // The sheet sits right on the keyboard and is never taller than the room above it, so a field in it stays in view.
+  const keyboard = useKeyboardOverlap();
   return (
     <Modal visible={visible} transparent animationType={MODAL_ANIMATION} onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: keyboard }}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: theme.scrim }]} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" />
-        <View style={[styles.drawer, { backgroundColor: theme.bg, borderColor: theme.edge, paddingBottom: Math.max(insets.bottom, space.l) }]}>
+        <View style={[styles.drawer, { backgroundColor: theme.bg, borderColor: theme.edge, maxHeight: drawerMaxHeight(height, keyboard, insets.top), paddingBottom: keyboard > 0 ? space.l : Math.max(insets.bottom, space.l) }]}>
           <View style={[styles.grip, { backgroundColor: theme.rule }]} />
           <View style={styles.drawerHead}>
             <Text style={[type.title, { color: theme.ink, flex: 1, fontSize: 19 }]} accessibilityRole="header">
@@ -340,7 +345,7 @@ export function Drawer({ theme, visible, onClose, children, title, scroll = true
             children
           )}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
@@ -367,7 +372,7 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.s },
   badge: { position: 'absolute', right: -6, top: -4, borderRadius: radius.round, padding: 1 },
   notice: { position: 'absolute', left: space.xl, right: space.xl, borderRadius: radius.control, paddingVertical: space.m, paddingHorizontal: space.l },
-  drawer: { borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, paddingHorizontal: space.l, paddingTop: space.s, maxHeight: '90%' },
+  drawer: { borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, paddingHorizontal: space.l, paddingTop: space.s },
   grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: space.xs },
   drawerScroll: { flexGrow: 0, flexShrink: 1 },
   drawerHead: { flexDirection: 'row', alignItems: 'center', minHeight: TOUCH },

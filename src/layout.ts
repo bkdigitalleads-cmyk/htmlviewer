@@ -29,3 +29,25 @@ export function keyboardOverlap(k: KeyboardFrame | null): number {
 export function findBarBottom(overlap: number, insetBottom: number, gap = 8): number {
   return overlap > 0 ? gap : Math.max(insetBottom, gap);
 }
+
+/**
+ * The space under the editor's text: the keyboard (with the code-key row,
+ * which iOS counts in the keyboard's frame) when it is up, or the home
+ * indicator when it is down. The text box ends above it, so its last lines
+ * scroll into view above the keyboard. When the find and replace bar is
+ * open, the bar itself sits on the keyboard and takes that space.
+ */
+export function editorBottom(overlap: number, insetBottom: number, findBarShown: boolean): number {
+  if (findBarShown) return 0;
+  return overlap > 0 ? overlap : insetBottom;
+}
+
+/**
+ * A drawer's tallest height: nine tenths of the window, and never more than
+ * the room between the status bar and the keyboard, so a field in it stays
+ * in view. At least 160 points.
+ */
+export function drawerMaxHeight(windowHeight: number, overlap: number, insetTop: number): number {
+  const room = windowHeight - Math.max(0, overlap) - insetTop - 12;
+  return Math.max(160, Math.min(Math.round(windowHeight * 0.9), Math.round(room)));
+}

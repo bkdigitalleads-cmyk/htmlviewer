@@ -12,6 +12,7 @@ import { keepAsksPro } from './src/gates';
 import { typeInfo } from './src/filetypes';
 import { mainFile, Refused } from './src/library';
 import { keepAlert, KeepStep, takeDelivery } from './src/incoming';
+import { failAlert } from './src/failures';
 import { maybeRequestReview } from './src/reviews';
 import { shareFileAt } from './src/exporting';
 import { PRIVACY_URL } from './src/links';
@@ -142,8 +143,9 @@ function Shell() {
       const info = typeInfo(row.kind);
       await shareFileAt(mainFile(row).uri, info.mime, info.uti, row.name);
       maybeRequestReview('firstExport');
-    } catch (e: any) {
-      Alert.alert('The file did not go out', e?.message ?? 'Try once more.');
+    } catch {
+      const a = failAlert('share-file', testBuild);
+      Alert.alert(a.title, a.message);
     }
   };
 

@@ -100,3 +100,59 @@ test('PDF: backgrounds print exactly in the PDF copy only; the page view is unch
   assert.match(P.svgPage('data:image/svg+xml;base64,AA', { scripts: false, remote: false, dark: false, scale: 1, print: true }), /print-color-adjust:exact/);
   assert.ok(!/print-color-adjust/.test(P.svgPage('a.svg', { scripts: false, remote: false, dark: false, scale: 1 })));
 });
+
+// ---------- after review of PR 2 ----------
+
+const Fa = await import('../src/failures.ts');
+const walkSrc = async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const walk = (d) => readdirSync(d).flatMap((f) => (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : /\.(ts|tsx)$/.test(f) ? [`${d}/${f}`] : []));
+  return [...walk(`${ROOT}src`), `${ROOT}App.tsx`];
+};
+
+test('share, PDF and save alerts: a plain title and one plain sentence, the step only in test builds', () => {
+  for (const step of ['share-file', 'pdf-make', 'pdf-share', 'pdf-print', 'pdf-files', 'save-over', 'save-new']) {
+    const a = Fa.failAlert(step, false);
+    assert.ok(a.title.length > 5 && !/[.!]$/.test(a.title), `${step} title: ${a.title}`);
+    assert.ok(/\.$/.test(a.message) && !/Exception|permission|\.swift|undefined|Error/i.test(a.message), `${step}: ${a.message}`);
+    assert.ok(!/\(Step:/.test(a.message));
+    assert.equal(Fa.failAlert(step, true).message, `${a.message} (Step: ${step}.)`);
+  }
+  assert.equal(I.withStep('Try once more.', 'copy', false), 'Try once more.');
+  assert.equal(I.withStep('Try once more.', 'copy', true), 'Try once more. (Step: copy.)');
+});
+
+test('no alert outside the purchase and restore alerts shows an error’s own text', async () => {
+  for (const f of await walkSrc()) {
+    const s = readFileSync(f, 'utf8');
+    const purchase = /Paywall\.tsx$|Settings\.tsx$/.test(f);
+    for (const m of s.matchAll(/Alert\.alert\(([^;]*?)\);/gs)) {
+      const call = m[1];
+      if (purchase && /res\.error/.test(call)) continue; // the engine's purchase and restore alerts, left alone
+      assert.ok(!/e\?\.message|e\.message|error\.message|\.description/.test(call), `${f}: Alert.alert(${call.slice(0, 80)})`);
+    }
+  }
+  assert.match(read('src/screens/PdfExport.tsx'), /setFailed\(failAlert\('pdf-make', testBuild\)\.message\);/, 'the PDF screen’s own failure line is plain too');
+  assert.match(read('src/screens/Editor.tsx'), /failAlert\(how === 'over' \? 'save-over' : 'save-new', testBuild\)/);
+  assert.match(read('App.tsx'), /failAlert\('share-file', testBuild\)/);
+});
+
+test('editor and drawers: the same keyboard overlap as the Viewer; text, find and replace and fields clear the keyboard and the code-key row', async () => {
+  assert.equal(L.editorBottom(384, 34, false), 384, 'keyboard plus the code-key row');
+  assert.equal(L.editorBottom(0, 34, false), 34, 'keyboard down: above the home indicator');
+  assert.equal(L.editorBottom(384, 34, true), 0, 'the find and replace bar sits on the keyboard itself');
+  assert.equal(L.drawerMaxHeight(852, 0, 59), Math.round(852 * 0.9));
+  assert.equal(L.drawerMaxHeight(852, 336, 59), 852 - 336 - 59 - 12, 'never taller than the room above the keyboard');
+  assert.equal(L.drawerMaxHeight(600, 560, 59), 160, 'a floor');
+  for (const f of await walkSrc()) assert.ok(!/KeyboardAvoidingView/.test(readFileSync(f, 'utf8')), `${f} still uses KeyboardAvoidingView`);
+  const ed = read('src/screens/Editor.tsx');
+  assert.match(ed, /const keyboard = useKeyboardOverlap\(\);/);
+  assert.match(ed, /keyboard=\{keyboard\}>/, 'the find and replace bar sits on the keyboard');
+  assert.match(ed, /<View style=\{\{ height: editorBottom\(keyboard, insets\.bottom, finding\)/, 'the text box ends above the keyboard, so its last lines scroll into view');
+  assert.match(ed, /<InputAccessoryView nativeID=\{KEYS_ID\}>/, 'the code-key row stays as it was');
+  assert.match(ed, /inputAccessoryViewID=\{KEYS_ID\}/);
+  const kit = read('src/ui/Kit.tsx');
+  assert.match(kit, /const keyboard = useKeyboardOverlap\(\);\s+return \(\s+<Modal/);
+  assert.match(kit, /paddingBottom: keyboard \}\}/);
+  assert.match(kit, /maxHeight: drawerMaxHeight\(height, keyboard, insets\.top\)/);
+});
