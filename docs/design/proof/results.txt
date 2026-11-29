@@ -8,3 +8,6 @@ ok   find in page marks every match: 2 marks for "beds"
 ok   the current match is reached by the URL fragment, with no script: hv-find-1 rgb(240, 154, 62)
 ok   the dark page and text size apply as CSS: invert(1) hue-rotate(180deg)
 ok   with Scripts on, the page script runs
+ok   without the print rule, print layout drops the backgrounds (the build 1 fault): header pixel 255,255,255
+ok   the PDF copy keeps the shaded table header: header pixel 31,58,95
+ok   the PDF copy keeps the colored box: box pixel 244,196,48

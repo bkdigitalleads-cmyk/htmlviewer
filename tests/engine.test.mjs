@@ -50,8 +50,9 @@ test('the open-a-file path: file URLs from Linking are kept as the app’s own c
   assert.match(app, /if \(!onboarded \|\| !data\.loaded \|\| pending\.length === 0\) return;/, 'a file that arrives during onboarding waits, then opens');
   const lib = read('src/library.ts');
   assert.match(lib, /new Directory\(Paths\.document, 'library'\)/);
-  assert.match(lib, /src\.copySync\(new File\(dir, plan\.main\)\)/);
-  assert.match(lib, /if \(\/\\\/Inbox\\\/\/\.test\(url\)\) \{\s+try \{\s+new File\(url\)\.delete\(\);/);
+  // Build 2: the hand-over copy is only read; the app's copy is written from its bytes (tests/build2.test.mjs has the details).
+  assert.match(lib, /writeNew\(dir, mainName, bytes\)/);
+  assert.match(lib, /export function releaseHandOver\(url: string\)/);
   const view = read('src/ui/PageView.tsx');
   assert.match(view, /allowingReadAccessToURL=\{folder\}/, 'the web view reads only the file’s own folder');
   assert.match(view, /javaScriptEnabled=\{scripts\}/);
@@ -78,7 +79,7 @@ test('app.json: identity as briefed, iPhone only, no permissions, push entitleme
   assert.equal(app.slug, 'htmlviewer');
   assert.equal(app.ios.bundleIdentifier, 'com.bwk.htmlviewer');
   assert.equal(app.version, '1.0.0');
-  assert.equal(app.ios.buildNumber, '1');
+  assert.equal(app.ios.buildNumber, '2', 'build 2: the hand-over fix, the find bar and PDF backgrounds');
   assert.equal(app.ios.supportsTablet, false);
   assert.equal(app.owner, 'bkdeveloper123');
   assert.equal(app.ios.infoPlist.LSApplicationCategoryType, 'public.app-category.developer-tools');

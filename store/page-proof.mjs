@@ -11,7 +11,8 @@
 //
 //   node store/page-proof.mjs      (needs Playwright with Chromium)
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -105,6 +106,35 @@ async function load(opts, shot, fragment = '') {
   const ran = await page.evaluate(() => document.body.dataset.ran ?? null);
   check('with Scripts on, the page script runs', ran === '1');
   await page.close();
+}
+
+// The PDF keeps backgrounds (build 2): a shaded table header and a colored box, printed from the PDF copy
+// with print backgrounds off (as the phone's print renderer is), then read back as pixels by pdftoppm.
+{
+  const shaded = '<!doctype html><html><head><style>body{margin:0;font:16px sans-serif}th{background:#1f3a5f;color:#fff;padding:20px;width:300px;text-align:left}.box{background:#f4c430;height:120px;margin-top:20px}</style></head><body><table><tr><th>Shaded header</th></tr></table><div class="box"></div></body></html>';
+  const pixel = async (html, name) => {
+    const page = await browser.newPage();
+    await page.setContent(html);
+    const pdf = join(dir, `${name}.pdf`);
+    await page.pdf({ path: pdf, width: '612px', height: '792px', printBackground: false });
+    await page.close();
+    execFileSync('pdftoppm', ['-r', '36', '-png', '-singlefile', pdf, join(dir, name)]);
+    execFileSync('pdftoppm', ['-r', '36', '-singlefile', pdf, join(dir, name)]);
+    const ppm = readFileSync(join(dir, `${name}.ppm`));
+    // P6 header: "P6\n<w> <h>\n255\n"
+    const head = ppm.toString('latin1', 0, 40).split(/\s+/);
+    const w = Number(head[1]);
+    const start = ppm.indexOf('255\n', 2) + 4;
+    const at = (x, y) => [...ppm.subarray(start + (y * w + x) * 3, start + (y * w + x) * 3 + 3)];
+    return { header: at(6, 6), box: at(40, 40) };
+  };
+  const before = await pixel(pageCopy(shaded, { scripts: false, remote: false, dark: false, scale: 1 }).html, 'pdf-view-copy');
+  const after = await pixel(pageCopy(shaded, { scripts: false, remote: false, dark: false, scale: 1, print: true }).html, 'pdf-print-copy');
+  const dark = (p) => p[0] < 80 && p[2] > 60 && p[2] < 140;
+  check('without the print rule, print layout drops the backgrounds (the build 1 fault)', !dark(before.header), `header pixel ${before.header}`);
+  check('the PDF copy keeps the shaded table header', dark(after.header), `header pixel ${after.header}`);
+  check('the PDF copy keeps the colored box', after.box[0] > 200 && after.box[1] > 150 && after.box[2] < 120, `box pixel ${after.box}`);
+  execFileSync('cp', [join(dir, 'pdf-print-copy.png'), join(out, 'pdf-backgrounds.png')]);
 }
 
 await browser.close();

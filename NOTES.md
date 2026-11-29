@@ -2,6 +2,22 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-11-29: 1.0.0 build 2 (branch claude/html-1.0.0-b2 from main, PR 2, not merged, no build started). From Brian's TestFlight test of build 1.
+  - Sharing a file to the app opened once, then failed on every later try with "UnexpectedException: You don't have permission to save the file test-page.html in the folder Inbox". Cause, from expo-file-system's iOS source: `File.open()` with no mode is FileMode.readWrite, which opens `FileHandle(forUpdating:)`; iOS lets an app read and delete the hand-over copy in Documents/Inbox but not write to it, so the sync `open` function threw (ExpoModulesCore SyncFunctionDefinition.swift) from `headBytes` in keepFiles, before any copy was made. A second fault sat behind it: App.tsx kept every handed-over URL in a set for the life of the app, so a later share that iOS delivers under the same Inbox name was skipped.
+  - Fix: src/library.ts `keepFiles` never opens, writes, moves or renames a source. It reads the source once with `bytesSync()` (Data(contentsOf:), read access only; a stat first keeps a very large file out of memory), writes the app's own copy from those bytes into a new folder (content only, so it never inherits the hand-over copy's read-only mode), then checks the size and type from that copy and removes the folder when it is refused. src/data.tsx deletes the hand-over copy only after the file is recorded, in Documents/Inbox or a temporary folder ending in -Inbox (src/incoming.ts `isHandOver`), and ignores a failed delete. App.tsx counts the same URL within 4 seconds as one delivery (the launch URL and the open event) and takes any later share of the same name again (`takeDelivery`). Every failure is a Refused with a step (read, size, copy, check, record, picker); the alert is a plain sentence, and in test builds it also names the step (`keepAlert`). No native error text reaches an alert on this path.
+  - Find in Page and Source: the field sat behind the keyboard and the keyboard covered the toolbar. The Viewer no longer uses a KeyboardAvoidingView; src/ui/keyboard.ts reads the keyboard's frame events (keyboardWillChangeFrame, also the new keyboard) and the find bar sits right on top of it, with the field, the count, previous, next and Done, which now puts the keyboard away. With the keyboard down the bar clears the home indicator (src/layout.ts `keyboardOverlap`, `findBarBottom`).
+  - PDF backgrounds: print layout dropped background colors (a shaded table header and a colored box printed white). The PDF copy now carries `print-color-adjust: exact` and `-webkit-print-color-adjust: exact` on every element (src/page.ts `PRINT_COLORS_CSS`), ahead of the page's own styles; the page view is unchanged.
+  - app.json `ios.buildNumber` 2; version stays 1.0.0.
+  - Checked: `npx tsc --noEmit` clean; `npm test` 66 passing (new: both hand-over locations, the plain alerts and the test-build step, three shares of the same name, the read-only order in keepFiles with the folder removed on every refusal, the delete after the record, the keyboard overlap and find bar spacing, Done dismissing the keyboard, the print rule in the PDF copy only, build number 2); `node store/page-proof.mjs` 13 ok (new: in Chromium with print backgrounds off, the page copy prints the header white, which is build 1's fault, and the PDF copy keeps the shaded header and the colored box, read back by pdftoppm; docs/design/proof/pdf-backgrounds.png); `npx expo export --platform ios` bundles (928 modules); `npx expo config --type introspect` shows 1.0.0 build 2, `entitlements` `{}`, both document types and no usage strings. Render 05-find-in-page redrawn: the bar above the home indicator with the keyboard down.
+
+## Retest list (1.0.0 build 2)
+
+1. Share the same .html file from Mail to the app three times in a row with the app open: it opens each time, a new copy each time, no alert.
+2. Swipe the app away, share the same file again: the app starts and opens it. Then once more with the app running.
+3. Share it from Files and from Messages too. If any share fails, the alert is one plain sentence and, in TestFlight, ends with "(Step: ...)"; send that line.
+4. In Page, tap Find in page, type a word: the find bar sits right on the keyboard, the word and "1 of N" show, previous and next work, Done puts the keyboard away and the toolbar with PDF is back. Same in Source. With the keyboard down the bar is above the home indicator.
+5. Export a PDF of a page with a shaded table header and a colored box: both keep their colors in the PDF (open it from Files to check).
+
 - 2026-11-27: 1.0.0 build 1, the last value from Cowork (same branch and PR 1, no merge, no EAS; version and build number unchanged).
   - app.json `extra.eas.projectId` is f4e0213b-9022-407e-b858-a279a12c1a05 (Expo project bkdeveloper123/htmlviewer); owner bkdeveloper123 and slug htmlviewer already matched. No placeholder is left anywhere in the repo; the placeholder test now checks that across the app, config, docs, store, notes, tests, workflows and plugins.
   - Checked: `npx tsc --noEmit` clean; `npm test` passing; `npx expo config --type introspect` shows the project id, owner, slug, `ios.entitlements` `{}` and both document types.
@@ -59,6 +75,10 @@ What needs TestFlight: that the app shows in the share sheet and Open in from Ma
 17. The trial reminder notification a day before the sandbox trial ends; it is the only notification.
 
 ## Noticed, not changed
+
+- Build 2: the editor's find and replace bar still sits in the editor's KeyboardAvoidingView with the code-key row above the keyboard; it was not reported, so it was left as it is. Check it in the same retest.
+- Build 2: other alerts (share, PDF, save in the editor) still show the error's own message after a plain title; only the open-a-file path was changed, as asked.
+- Build 2: a page whose own print styles set `background: none` still prints without that background; the print rule keeps colors, it does not undo the page's own print choices.
 
 - Claiming public.plain-text (needed for .txt) also offers the app for any plain-text-like file (.py, .log, .sh). Those open as text in Source. Narrowing it would drop .txt.
 - Files shared to the app one at a time from the share sheet each get their own folder, so a page shared without its pictures shows without them (or with web pictures once Web content is on). Keeping a page with its files works through Open a file, picking them together. Zip files and whole folders are not opened.

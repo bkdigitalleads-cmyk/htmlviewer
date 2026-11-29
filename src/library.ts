@@ -17,12 +17,22 @@ import { copyName, isWorkingFile, lastPart, safeFileName, safeRelPath, uniqueNam
 import { cssRefs, FolderFile, planFolder, references } from './page';
 import type { FileRow } from './db/repo';
 import type { Origin } from './rules';
+import { isHandOver, keepAlert, KeepStep } from './incoming';
 import { SAMPLE_FILES, SAMPLE_NAME } from './sample';
 
 /** Files over this size do not open (a page this big is almost never one file a person reads). */
 export const MAX_BYTES = 25_000_000;
 
-export class Refused extends Error {}
+/** A file that did not open: a plain sentence for the person, and the step it failed at (named in test builds). */
+export class Refused extends Error {
+  step: KeepStep;
+  reason: string | null;
+  constructor(reason: string | null, step: KeepStep) {
+    super(keepAlert(step, reason, false));
+    this.step = step;
+    this.reason = reason;
+  }
+}
 
 function libDir(): Directory {
   const d = new Directory(Paths.document, 'library');
@@ -58,12 +68,28 @@ function ensureParent(dir: Directory, path: string) {
   if (!d.exists) d.create({ intermediates: true, idempotent: true });
 }
 
-function headBytes(f: File): Uint8Array {
-  const h = f.open();
+/** Reads a whole file with read access only (Data(contentsOf:) on iOS): never File.open(), which opens read and write. */
+function readOnly(f: File, step: KeepStep): Uint8Array {
   try {
-    return h.readBytes(Math.min(8000, f.size ?? 8000));
-  } finally {
-    h.close();
+    return f.bytesSync();
+  } catch {
+    throw new Refused(null, step);
+  }
+}
+
+/** Writes bytes as a new file in the app's own folder (content only, so it never takes on the hand-over copy's read-only mode). */
+function writeNew(dir: Directory, path: string, bytes: Uint8Array) {
+  ensureParent(dir, path);
+  const f = new File(dir, ...path.split('/'));
+  f.create({ overwrite: true });
+  f.write(bytes);
+}
+
+function removeDir(dir: Directory) {
+  try {
+    if (dir.exists) dir.delete();
+  } catch {
+    // nothing to clean
   }
 }
 
@@ -75,89 +101,122 @@ export interface Source {
 /**
  * Keeps one file, or a page with the files picked with it: a new folder,
  * the main file in it, and the rest placed where the page looks for them.
- * Throws Refused with a plain reason when nothing in it opens here.
+ *
+ * The sources (a hand-over copy in Inbox, or the picker's copies) are
+ * only ever read, once each: the main file is copied into the new folder
+ * first, then its size and type are checked from the app's own copy, and
+ * the folder is removed again when it is refused. Every failure is a
+ * Refused with the step it failed at and a plain sentence (never a native
+ * error's own text).
  */
 export function keepFiles(sources: Source[], origin: Origin, now = Date.now()): FileRow {
-  if (sources.length === 0) throw new Refused('Nothing was picked.');
+  if (sources.length === 0) throw new Refused('Nothing was picked.', 'picker');
   const named = sources.map((s) => ({ ...s, name: safeFileName(s.name || lastPart(s.uri), 'file.html') }));
   // The main file: the first page, else the first file of the ten types, else the first text file.
   const pick =
     named.find((s) => kindOf(s.name) === 'html') ??
     named.find((s) => kindOf(s.name) != null) ??
     named[0];
-  const src = new File(pick.uri);
-  if (!src.exists) throw new Refused('The file could not be read. Try sharing it again.');
-  if ((src.size ?? 0) > MAX_BYTES) throw new Refused('This file is too large to open here (over 25 MB).');
-  const verdict = classify(pick.name, headBytes(src));
-  if ('refuse' in verdict) throw new Refused(verdict.refuse);
-  const kind: Kind = verdict.kind;
   const rest = named.filter((s) => s !== pick);
+  const src = new File(pick.uri);
+  // A stat (read access) first, so a very large file is never read into memory.
+  let statSize = 0;
+  try {
+    statSize = src.size ?? 0;
+  } catch {
+    statSize = 0;
+  }
+  if (statSize > MAX_BYTES) throw new Refused(null, 'size');
 
-  let refs: string[] = [];
-  if (kind === 'html' && rest.length > 0) refs = references(decodeBytes(src.bytesSync()).text);
-  const companions = rest.map((s) => {
-    if (kindOf(s.name) !== 'css') return { name: s.name };
-    try {
-      return { name: s.name, refs: cssRefs(decodeBytes(new File(s.uri).bytesSync()).text) };
-    } catch {
-      return { name: s.name };
-    }
-  });
+  // 1. Copy the main file into a new folder of the app's own, reading the source once.
+  const bytes = readOnly(src, 'read');
   // A name with no extension that reads as text gets ".txt", so it opens the same way next time.
-  const mainName = kindOf(pick.name) ? pick.name : `${pick.name}.txt`;
-  const plan = planFolder({ name: mainName, refs }, companions);
-
+  const mainName = safeRelPath(kindOf(pick.name) ? pick.name : `${pick.name}.txt`) ?? 'file.txt';
   const dirId = newDirId();
   const dir = itemDir(dirId);
-  dir.create({ intermediates: true, idempotent: true });
   try {
-    src.copySync(new File(dir, plan.main));
-    for (const p of plan.placements) {
-      const from = rest.find((s) => s.name === p.from);
-      if (!from) continue;
-      ensureParent(dir, p.to);
+    dir.create({ intermediates: true, idempotent: true });
+    writeNew(dir, mainName, bytes);
+  } catch {
+    removeDir(dir);
+    throw new Refused(null, 'copy');
+  }
+
+  // 2. Check the app's copy: its size and its type. Refused: the folder goes again.
+  const copy = new File(dir, mainName);
+  let kind: Kind;
+  let copyBytes: Uint8Array;
+  try {
+    copyBytes = copy.bytesSync();
+  } catch {
+    removeDir(dir);
+    throw new Refused(null, 'copy');
+  }
+  if (copyBytes.length > MAX_BYTES) {
+    removeDir(dir);
+    throw new Refused(null, 'size');
+  }
+  const verdict = classify(pick.name, copyBytes.subarray(0, 8000));
+  if ('refuse' in verdict) {
+    removeDir(dir);
+    throw new Refused(verdict.refuse, 'check');
+  }
+  kind = verdict.kind;
+
+  // 3. Files picked with a page go where the page looks for them. One that cannot be read is left out.
+  if (rest.length > 0) {
+    const read = rest.map((s) => {
       try {
-        new File(from.uri).copySync(new File(dir, ...p.to.split('/')));
+        return { s, bytes: new File(s.uri).bytesSync() as Uint8Array | null };
+      } catch {
+        return { s, bytes: null };
+      }
+    });
+    const refs = kind === 'html' ? references(decodeBytes(copyBytes).text) : [];
+    const companions = read.map(({ s, bytes: b }) => (b && kindOf(s.name) === 'css' ? { name: s.name, refs: cssRefs(decodeBytes(b).text) } : { name: s.name }));
+    const plan = planFolder({ name: mainName, refs }, companions);
+    for (const p of plan.placements) {
+      const from = read.find((r) => r.s.name === p.from);
+      if (!from?.bytes) continue;
+      try {
+        writeNew(dir, p.to, from.bytes);
       } catch {
         // a companion that cannot be copied is left out; the page still opens
       }
     }
-  } catch (e) {
-    try {
-      dir.delete();
-    } catch {
-      // nothing to clean
-    }
-    throw new Refused('The file could not be copied into the app. Check that the phone has space and try again.');
   }
+
   return {
     id: newId(),
-    name: plan.main,
+    name: mainName,
     dir: dirId,
-    main: plan.main,
+    main: mainName,
     kind,
     origin,
     folder: '',
     scripts: null,
     remote: null,
-    size: src.size ?? 0,
+    size: copyBytes.length,
     createdAt: now,
     openedAt: now,
     updatedAt: now,
   };
 }
 
-/** A file handed over by another app (Open in, the share sheet). Its Inbox copy is removed once kept. */
+/** A file handed over by another app (Open in, the share sheet). The hand-over copy is only read here. */
 export function keepIncoming(url: string, now = Date.now()): FileRow {
-  const row = keepFiles([{ uri: url, name: lastPart(url) }], 'outside', now);
-  if (/\/Inbox\//.test(url)) {
-    try {
-      new File(url).delete();
-    } catch {
-      // iOS clears the Inbox itself in time
-    }
+  return keepFiles([{ uri: url, name: lastPart(url) }], 'outside', now);
+}
+
+/** After a kept file is recorded: deletes the hand-over copy (Inbox or *-Inbox). A failed delete is ignored; iOS clears it in time. */
+export function releaseHandOver(url: string): void {
+  if (!isHandOver(url)) return;
+  try {
+    const f = new File(url);
+    if (f.exists) f.delete();
+  } catch {
+    // ignored
   }
-  return row;
 }
 
 /** Writes text as a new kept file made in the app (pasted code, the sample). */
@@ -189,7 +248,7 @@ export function keepSample(now = Date.now()): FileRow {
 /** The text of a file in a kept folder (the main file unless a path is given). */
 export function readText(row: FileRow, path = row.main): { text: string; encoding: string } {
   const f = mainFile(row, path);
-  if (!f.exists) throw new Refused('This file is no longer on the phone.');
+  if (!f.exists) throw new Refused('This file is no longer on the phone.', 'read');
   return decodeBytes(f.bytesSync());
 }
 
