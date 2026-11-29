@@ -13,6 +13,7 @@ import { pdfDecision } from '../gates';
 import { pageFlags } from '../rules';
 import { makePdf, printPdf, shareFileAt } from '../exporting';
 import { maybeRequestReview } from '../reviews';
+import { failAlert } from '../failures';
 import { Note, Primary, Quiet, TopBar } from '../ui/Kit';
 import { doneHaptic } from '../ui/motion';
 
@@ -25,7 +26,7 @@ import { doneHaptic } from '../ui/motion';
 export default function PdfExport({ file, path, mode, onBack }: { file: FileRow; path: string; mode: 'page' | 'source'; onBack: () => void }) {
   const theme = useTheme();
   const data = useData();
-  const { isPro, askPro, pdfUsed, notePdf, say } = useApp();
+  const { isPro, askPro, pdfUsed, notePdf, say, testBuild } = useApp();
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | 'share' | 'print' | 'files'>(null);
@@ -56,8 +57,8 @@ export default function PdfExport({ file, path, mode, onBack }: { file: FileRow;
         setUri(out);
         doneHaptic();
         say('Saved as PDF.');
-      } catch (e: any) {
-        setFailed(e?.message ?? 'The PDF could not be made.');
+      } catch {
+        setFailed(failAlert('pdf-make', testBuild).message);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,8 +71,9 @@ export default function PdfExport({ file, path, mode, onBack }: { file: FileRow;
       if (how === 'print') await printPdf(uri);
       else await shareFileAt(uri, 'application/pdf', 'com.adobe.pdf', how === 'files' ? 'Save to Files' : pdfName(name));
       maybeRequestReview('firstExport');
-    } catch (e: any) {
-      Alert.alert('The PDF did not go out', e?.message ?? 'Try once more.');
+    } catch {
+      const a = failAlert(how === 'print' ? 'pdf-print' : how === 'files' ? 'pdf-files' : 'pdf-share', testBuild);
+      Alert.alert(a.title, a.message);
     } finally {
       setBusy(null);
     }

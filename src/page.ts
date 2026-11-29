@@ -229,6 +229,13 @@ export function relaxViewport(content: string): string {
   return keep.join(', ');
 }
 
+/**
+ * The PDF keeps the page's backgrounds (a shaded table header, a colored
+ * box): print layout drops them unless told to print colors exactly. Only
+ * in the PDF copy; the page view is unchanged.
+ */
+export const PRINT_COLORS_CSS = '*,*::before,*::after{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}';
+
 /** The CSS for text size, the dark page and find marks. */
 export function viewCss(o: { scale: number; dark: boolean }): string {
   const rules: string[] = [];
@@ -278,6 +285,7 @@ export function pageCopy(html: string, o: PageOptions): { html: string; count: n
     `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(cspFor(o))}">`,
     hasViewport || o.print ? '' : '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<style id="hv-view">${viewCss({ scale: o.print ? 1 : o.scale, dark: !o.print && o.dark })}</style>`,
+    o.print ? `<style id="hv-print">${PRINT_COLORS_CSS}</style>` : '',
   ].join('');
   const at = headAt(body);
   return { html: body.slice(0, at) + block + body.slice(at), count };
@@ -291,7 +299,7 @@ export function svgPage(src: string, o: PageOptions): string {
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(cspFor({ scripts: false, remote: false, print: o.print }))}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<style>html,body{margin:0;background:#fff}body{min-height:100vh;display:flex;align-items:center;justify-content:center}img{max-width:100%;height:auto;display:block}${css}</style>`,
+    `<style>html,body{margin:0;background:#fff}body{min-height:100vh;display:flex;align-items:center;justify-content:center}img{max-width:100%;height:auto;display:block}${css}${o.print ? PRINT_COLORS_CSS : ''}</style>`,
     `</head><body><img src="${escapeAttr(src)}" alt=""></body></html>`,
   ].join('');
 }

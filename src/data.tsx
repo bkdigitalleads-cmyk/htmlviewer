@@ -128,8 +128,34 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return row;
   }, []);
 
-  const keepIncoming = useCallback((url: string) => store(lib.keepIncoming(url)), [store]);
-  const keepPicked = useCallback((sources: lib.Source[]) => store(lib.keepFiles(sources, 'outside')), [store]);
+  /** Keeps a handed-over file, records it, then deletes the hand-over copy (a failed delete is ignored). */
+  const keepIncoming = useCallback(
+    async (url: string) => {
+      const row = lib.keepIncoming(url);
+      let kept: FileRow;
+      try {
+        kept = await store(row);
+      } catch {
+        lib.removeFolder(row);
+        throw new lib.Refused(null, 'record');
+      }
+      lib.releaseHandOver(url);
+      return kept;
+    },
+    [store]
+  );
+  const keepPicked = useCallback(
+    async (sources: lib.Source[]) => {
+      const row = lib.keepFiles(sources, 'outside');
+      try {
+        return await store(row);
+      } catch {
+        lib.removeFolder(row);
+        throw new lib.Refused(null, 'record');
+      }
+    },
+    [store]
+  );
   const keepPaste = useCallback(
     (text: string) => {
       const kind = sniffKind(text);

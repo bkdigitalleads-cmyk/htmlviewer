@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useTheme, space, type, sourceTheme, SOURCE_THEMES } from '../theme';
 import { useData } from '../data';
@@ -15,6 +15,7 @@ import { pageFlags, REMOTE_OFF_LINE, SCRIPTS_OFF_LINE, scaleLabel, stepScale, st
 import PageView from '../ui/PageView';
 import CodeView, { CodeViewHandle } from '../ui/CodeView';
 import FindBar from '../ui/FindBar';
+import { useKeyboardOverlap } from '../ui/keyboard';
 import Glyph from '../ui/Glyph';
 import { Card, Drawer, IconTap, Note, Row, Segments, SwitchRow, Tap, ToolItem, Toolbar, TopBar } from '../ui/Kit';
 
@@ -56,6 +57,8 @@ export default function Viewer({
   const [options, setOptions] = useState(false);
   const [themes, setThemes] = useState(false);
   const code = useRef<CodeViewHandle>(null);
+  // The find bar sits right on the keyboard (the screen itself does not move).
+  const keyboard = useKeyboardOverlap();
   const flags = pageFlags(file);
   const { prefs, setPrefs } = data;
 
@@ -164,7 +167,7 @@ export default function Viewer({
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
       <TopBar
         theme={theme}
         title={name}
@@ -205,6 +208,7 @@ export default function Viewer({
           current={index}
           total={total}
           onStep={step}
+          keyboard={keyboard}
           onDone={() => {
             setFinding(false);
             setQuery('');
@@ -299,7 +303,7 @@ export default function Viewer({
           ))}
         </Card>
       </Drawer>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

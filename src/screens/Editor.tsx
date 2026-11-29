@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, InputAccessoryView, KeyboardAvoidingView, NativeSyntheticEvent, Platform, ScrollView, StyleSheet, Text, TextInput, TextInputSelectionChangeEventData, useWindowDimensions, View } from 'react-native';
+import { Alert, InputAccessoryView, NativeSyntheticEvent, Platform, ScrollView, StyleSheet, Text, TextInput, TextInputSelectionChangeEventData, useWindowDimensions, View } from 'react-native';
 import { useTheme, fonts, space, type, sourceTheme } from '../theme';
 import { useData } from '../data';
 import { useApp } from '../state';
@@ -12,9 +12,13 @@ import { pageFlags } from '../rules';
 import { CODE_KEYS, EMPTY_HISTORY, History, insertAt, isSmallEdit, record, redo, Sel, undo } from '../undo';
 import PageView from '../ui/PageView';
 import FindBar from '../ui/FindBar';
+import { useKeyboardOverlap } from '../ui/keyboard';
+import { editorBottom } from '../layout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Glyph from '../ui/Glyph';
 import { Card, Drawer, Field, IconTap, Note, Quiet, Row, Tap, TopBar } from '../ui/Kit';
 import { doneHaptic } from '../ui/motion';
+import { failAlert } from '../failures';
 
 const KEYS_ID = 'hv-code-keys';
 
@@ -27,9 +31,12 @@ const KEYS_ID = 'hv-code-keys';
 export default function Editor({ file, path, onClose, onSaved }: { file: FileRow; path: string; onClose: () => void; onSaved: (row: FileRow) => void }) {
   const theme = useTheme();
   const data = useData();
-  const { isPro, setEditing, say } = useApp();
+  const { isPro, setEditing, say, testBuild } = useApp();
   const { height } = useWindowDimensions();
   const input = useRef<TextInput>(null);
+  // The keyboard and its code-key row cover this much; the text, and the find and replace bar, end above it.
+  const keyboard = useKeyboardOverlap();
+  const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [original, setOriginal] = useState('');
   const [failed, setFailed] = useState<string | null>(null);
@@ -149,15 +156,16 @@ export default function Editor({ file, path, onClose, onSaved }: { file: FileRow
       doneHaptic();
       say(how === 'over' ? 'Saved.' : `Saved as ${row.name}.`);
       onSaved(row);
-    } catch (e: any) {
-      Alert.alert('The file was not saved', e?.message ?? 'Try once more. Your changes are still on screen.');
+    } catch {
+      const a = failAlert(how === 'over' ? 'save-over' : 'save-new', testBuild);
+      Alert.alert(a.title, a.message);
     }
   };
 
   const previewHeight = Math.round(height * 0.3);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
       <TopBar
         theme={theme}
         title={path.split('/').pop() ?? path}
@@ -216,7 +224,7 @@ export default function Editor({ file, path, onClose, onSaved }: { file: FileRow
       )}
 
       {finding ? (
-        <FindBar theme={theme} query={query} onQuery={(q) => (setQuery(q), setIndex(-1))} current={index} total={matches.length} onStep={(d) => showMatch(stepMatch(index, matches.length, d))} onDone={() => setFinding(false)}>
+        <FindBar theme={theme} query={query} onQuery={(q) => (setQuery(q), setIndex(-1))} current={index} total={matches.length} onStep={(d) => showMatch(stepMatch(index, matches.length, d))} onDone={() => setFinding(false)} keyboard={keyboard}>
           <View style={styles.replaceRow}>
             <Field theme={theme} value={replacement} onChangeText={setReplacement} placeholder="Replace with" autoCorrect={false} autoCapitalize="none" spellCheck={false} style={{ flex: 1, minHeight: 40 }} accessibilityLabel="Replace with" />
             <Quiet theme={theme} label="Replace" onPress={replaceCurrent} disabled={matches.length === 0} />
@@ -224,6 +232,7 @@ export default function Editor({ file, path, onClose, onSaved }: { file: FileRow
           </View>
         </FindBar>
       ) : null}
+      <View style={{ height: editorBottom(keyboard, insets.bottom, finding), backgroundColor: finding ? theme.card : source.bg }} />
 
       {Platform.OS === 'ios' ? (
         <InputAccessoryView nativeID={KEYS_ID}>
@@ -251,7 +260,7 @@ export default function Editor({ file, path, onClose, onSaved }: { file: FileRow
           <Note theme={theme}>The file in Mail, Files or the app it came from is never changed.</Note>
         </View>
       </Drawer>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -11,6 +11,8 @@ import { afterOnboardingPaywall, dayKey, laterDayLaunch } from './src/rules';
 import { keepAsksPro } from './src/gates';
 import { typeInfo } from './src/filetypes';
 import { mainFile, Refused } from './src/library';
+import { keepAlert, KeepStep, takeDelivery } from './src/incoming';
+import { failAlert } from './src/failures';
 import { maybeRequestReview } from './src/reviews';
 import { shareFileAt } from './src/exporting';
 import { PRIVACY_URL } from './src/links';
@@ -37,7 +39,7 @@ const isFileUrl = (url: string | null | undefined): url is string => !!url && /^
 function Shell() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { ready, notice, isPro, askPro } = useApp();
+  const { ready, notice, isPro, askPro, testBuild } = useApp();
   const data = useData();
   const [stack, setStack] = useState<Over[]>([]);
   const push = (o: Over) => setStack((s) => [...s, o]);
@@ -52,16 +54,17 @@ function Shell() {
   const launchChecked = useRef(false);
   // Files handed over before the app is ready (or during onboarding) wait here.
   const [pending, setPending] = useState<string[]>([]);
-  const handled = useRef(new Set<string>());
+  // The same delivery (the launch URL and the open event) counts once; a later share of the same name is new.
+  const seen = useRef(new Map<string, number>());
 
   useEffect(() => {
     sweepCache();
   }, []);
 
-  // Open in and the share sheet: iOS starts or wakes the app with a file URL (a copy in Documents/Inbox).
+  // Open in and the share sheet: iOS starts or wakes the app with a file URL (a copy in Documents/Inbox or a *-Inbox folder).
   useEffect(() => {
     const take = (url: string | null) => {
-      if (isFileUrl(url) && !handled.current.has(url)) setPending((p) => [...p, url]);
+      if (isFileUrl(url) && takeDelivery(seen.current, url, Date.now())) setPending((p) => [...p, url]);
     };
     Linking.getInitialURL().then(take).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => take(e.url));
@@ -109,10 +112,12 @@ function Shell() {
         const row = await make();
         await show(row, before);
       } catch (e: any) {
-        Alert.alert(e instanceof Refused ? 'This file did not open' : 'The file did not open', e?.message ?? 'Try once more.');
+        // Never a native error's own text: a plain sentence, and in test builds the step that failed.
+        const step: KeepStep = e instanceof Refused ? e.step : 'copy';
+        Alert.alert('The file did not open', keepAlert(step, e instanceof Refused ? e.reason : null, testBuild));
       }
     },
-    [data.files.length, show]
+    [data.files.length, show, testBuild]
   );
 
   // Handle waiting files once the app is ready and onboarding is done.
@@ -120,8 +125,6 @@ function Shell() {
     if (!onboarded || !data.loaded || pending.length === 0) return;
     const [url, ...rest] = pending;
     setPending(rest);
-    if (handled.current.has(url)) return;
-    handled.current.add(url);
     keep(() => data.keepIncoming(url));
   }, [onboarded, data.loaded, pending, keep, data]);
 
@@ -131,7 +134,7 @@ function Shell() {
       if (res.canceled || !res.assets?.length) return;
       await keep(() => data.keepPicked(res.assets.map((a) => ({ uri: a.uri, name: a.name }))));
     } catch (e: any) {
-      Alert.alert('The Files picker did not open', e?.message ?? 'Try once more.');
+      Alert.alert('The Files picker did not open', keepAlert('picker', null, testBuild));
     }
   };
 
@@ -140,8 +143,9 @@ function Shell() {
       const info = typeInfo(row.kind);
       await shareFileAt(mainFile(row).uri, info.mime, info.uti, row.name);
       maybeRequestReview('firstExport');
-    } catch (e: any) {
-      Alert.alert('The file did not go out', e?.message ?? 'Try once more.');
+    } catch {
+      const a = failAlert('share-file', testBuild);
+      Alert.alert(a.title, a.message);
     }
   };
 
