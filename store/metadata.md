@@ -4,6 +4,8 @@ Everything here is pasted into App Store Connect by Brian and Cowork. No em dash
 
 App record: bundle id com.bwk.htmlviewer, SKU htmlviewer, ASC app id 6840171425 (eas.json `ascAppId`, from Cowork, Nov 27). RevenueCat public iOS key in app.json `extra.revenueCatApiKeyIos` (from Cowork, Nov 27; starts with `appl_`). Expo project bkdeveloper123/htmlviewer (projectId f4e0213b-9022-407e-b858-a279a12c1a05, app.json `extra.eas.projectId`, from Cowork, Nov 27).
 
+Tested build: 1.0.0 build 2, retested on Brian's iPhone on Nov 30, 2026 (three shares of one file, a share after swiping the app away, the find bar on the keyboard, PDF colors, the editor above the keyboard). PR 2 merged.
+
 ## Name (24/30)
 HTML Viewer: Code Editor
 
@@ -27,6 +29,22 @@ This listing is in English on purpose: Apple also reads the Spanish (Mexico) lis
 Promotional text (es-MX, 134/170): Abre el archivo .html que te enviaron y léelo como una página. Mira y busca su código, guárdalo como PDF y todo se queda en tu iPhone.
 
 Description (es-MX): the English description below. The app's own text is in English.
+
+## Extra listings indexed for US search
+All ten listings, as entered in App Store Connect: English (U.S.) and Spanish (Mexico) above, unchanged, and these eight. Apple also reads these languages for searches in the US store. They are in English on purpose: each holds its own English name, subtitle and keyword field, phrases only form inside one listing, and no keyword repeats a word of its own listing's name or subtitle. The description is the English one.
+
+The phrases came from an ASOMobile check on Nov 29, 2026 (US searches a day): file viewer 307, json viewer 248, xml viewer 215, plain text editor 215, html preview 186, json editor 186, code viewer 135, text file editor 135.
+
+| Listing | Name | Subtitle | Keywords |
+|---|---|---|---|
+| Arabic | Plain Text Editor: TXT & Code (29/30) | Text File Editor, Find & Save (29/30) | html,viewer,reader,opener,source,web,page,preview,json,xml,markdown,js,css,htm,syntax,svg,replace (97/100) |
+| French | File Viewer: HTML, JSON, XML (28/30) | Open and Read Source Files (26/30) | opener,htm,document,code,editor,text,css,svg,markdown,js,javascript,email,attachment,offline,pdf,txt (100/100) |
+| Korean | JSON Viewer & XML Viewer (24/30) | Code Viewer with Syntax Colors (30/30) | html,reader,file,editor,text,javascript,js,css,markdown,svg,source,find,line,numbers,htm,txt,data (97/100) |
+| Portuguese (Brazil) | HTML Preview: Live Code Editor (30/30) | See the Page as You Edit (24/30) | viewer,web,css,javascript,js,text,source,file,reader,htm,coding,programming,student,tag,offline (95/100) |
+| Russian | JSON Editor: Code & Text Files (30/30) | Edit, Find and Replace, Save (28/30) | viewer,reader,xml,html,css,javascript,js,markdown,svg,txt,source,opener,syntax,plain,htm,config,data (100/100) |
+| Vietnamese | HTML Reader & File Opener (25/30) | Open HTM & TXT Attachments (26/30) | viewer,email,web,page,document,report,statement,download,offline,source,code,pdf,convert,text,css (97/100) |
+| Chinese (Simplified) | TXT Reader & Text File Editor (29/30) | Markdown, JSON & XML Viewer (27/30) | html,htm,code,source,css,js,javascript,svg,plain,opener,open,document,syntax,find,replace,web,page (98/100) |
+| Chinese (Traditional) | SVG Viewer & HTML File Reader (29/30) | Zoom, Search & Save as PDF (26/30) | opener,image,vector,graphic,code,source,editor,xml,web,page,text,convert,print,htm,document,preview (99/100) |
 
 ## Promotional text (137/170)
 Open the .html file you were sent and read it like a page. See and search its code, save it as a PDF, and keep everything on your iPhone.
@@ -86,10 +104,10 @@ Permissions: none at install and none for the app to work. No camera, microphone
 
 ## Pricing and RevenueCat
 - Subscription group "HTML Viewer Pro".
-- `html_pro_weekly`: auto-renewing weekly, with a 3-day free trial (introductory offer) if Brian wants the onboarding trial screens. RevenueCat package `$rc_weekly`. Listed first and preselected on both paywalls.
-- `html_pro_yearly`: auto-renewing yearly. RevenueCat package `$rc_annual`.
-- `html_pro_lifetime`: non-consumable, one time. RevenueCat package `$rc_lifetime`.
-- Prices: set by Brian in App Store Connect. The design renders use $4.99 a week with 3 days free, $19.99 a year and $24.99 once (Cash Counter's), only as sample values.
+- `html_pro_weekly`: auto-renewing weekly, $4.99/week, 3-day free trial (introductory offer). RevenueCat package `$rc_weekly`. Listed first and preselected on both paywalls.
+- `html_pro_yearly`: auto-renewing yearly, $14.99/year. RevenueCat package `$rc_annual`.
+- `html_pro_lifetime`: non-consumable, $19.99 one time. RevenueCat package `$rc_lifetime`.
+- Prices as set in App Store Connect. The purchase review screenshot (store/screenshots/paywall.png) shows them. The older design renders in docs/design/after used $19.99 a year and $24.99 once as sample values; they are not store images.
 - RevenueCat: entitlement `pro` (attach all three products), offering `default` with the three packages.
 - Prices and trial text in the app always come from StoreKit through RevenueCat.
 
@@ -109,10 +127,12 @@ Free: opening and previewing any file, viewing the source, find in page and in s
 How to test with the bundled sample file: on the first screen tap Sample page (or Settings, Open the sample page). The sample is an HTML page with a style sheet and a chart beside it, linked by relative paths. It opens as a page; tap Source to see the code, Find in page to search ("beds"), the text size button for text size and the dark page, PDF to make a PDF (Share, Print, Save to Files), and Edit for the paywall. To test opening from another app: email any .html file to the test device, open the attachment in Mail, tap Share, then HTML Viewer.
 
 ## Screenshots (6.9 inch at 1320x2868 and 6.3 inch at 1206x2622, six each)
-Not made yet (no build). Plan, from the app's own screens (renders in docs/design/after), a short caption at the top on the paper background; no device frames, gradients or emoji. Sample content is made up (a monthly statement with no bank name, the garden club sample page).
-1. "Open Any HTML File": a previewed page, the monthly statement (render 03-page)
-2. "See the Page Source": the source view with colored code and line numbers (04-source)
-3. "Edit and Preview Live": the editor with the live page above the code (07-editor)
-4. "Open From Mail or Files": the first onboarding screen, an attachment shared to the app (12-onboarding-1)
-5. "Save as PDF": the PDF export with Share, Print and Save to Files (08-pdf-export)
-6. "Your Recent Files": the recent list with folders (16-home-pro-folders)
+Made: store/screenshots/67/1.png to 6.png (6.9 inch) and store/screenshots/61/1.png to 6.png (6.3 inch), PNG, RGB with no alpha, sRGB, by `node store/screenshots.js` from store/screens/: the app's own screens of 1.0.0 build 2 rendered at 393x852 points and 4x, light theme, scaled down onto each canvas, never up. A short caption at the top in the app's monospace, bold, a short teal rule, the screen under it with rounded corners; no device frames, gradients, emoji or brand names. Sample content is made up (a monthly statement with no bank name, the garden club sample page, made-up file names).
+1. "Open Any HTML File": a previewed page, the monthly statement with the line "Scripts and web content are off for files from other apps." (screens/page.png)
+2. "See and Search the Code": the source view with colored code and line numbers, and the find bar as build 2 has it: "bill", 2 of 2, the current match in teal (screens/source-find.png)
+3. "Edit and Preview Live": the editor with the live page above the code (screens/editor.png)
+4. "Open From Mail or Files": the first onboarding screen, an attachment shared to the app, cut to the drawing and its line (screens/open-from-mail.png)
+5. "Save as PDF": the PDF export with Share, Print and Save to Files (screens/pdf.png)
+6. "Your Recent Files": the recent list with folders (screens/recent.png)
+
+Purchase review screenshot: store/screenshots/paywall.png at exactly 1179x2556 (393x852 points at 3x), the in-app paywall opened from Settings, with $4.99 a week (3 days free, then $4.99 a week, No payment now), $14.99 a year and $19.99 once.

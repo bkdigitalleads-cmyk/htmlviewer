@@ -98,3 +98,71 @@ test('website: landing, privacy, support with the FAQ whose first question is ho
   for (const f of ['index.html', 'privacy.html', 'support.html']) assert.match(site(f), /href="(support|privacy)\.html"/);
   assert.match(site('index.html'), /apps\.apple\.com\/app\/id6840171425/, 'the App Store link uses the app id from Cowork');
 });
+
+test('all ten listings: the eight extra ones as entered, each name and subtitle at most 30, keywords at most 100 bytes, no word from its own name or subtitle', () => {
+  const t = section('Extra listings indexed for US search');
+  assert.match(t, /in English on purpose/);
+  assert.match(t, /ASOMobile check on Nov 29, 2026/);
+  for (const p of ['file viewer 307', 'json viewer 248', 'xml viewer 215', 'plain text editor 215', 'html preview 186', 'json editor 186', 'code viewer 135', 'text file editor 135']) assert.ok(t.includes(p), p);
+  const rows = [...t.matchAll(/^\| ([^|]+) \| (.+?) \((\d+)\/30\) \| (.+?) \((\d+)\/30\) \| (\S+) \((\d+)\/100\) \|$/gm)];
+  assert.deepEqual(rows.map((r) => r[1].trim()), ['Arabic', 'French', 'Korean', 'Portuguese (Brazil)', 'Russian', 'Vietnamese', 'Chinese (Simplified)', 'Chinese (Traditional)']);
+  const want = {
+    Arabic: ['Plain Text Editor: TXT & Code', 'Text File Editor, Find & Save'],
+    French: ['File Viewer: HTML, JSON, XML', 'Open and Read Source Files'],
+    Korean: ['JSON Viewer & XML Viewer', 'Code Viewer with Syntax Colors'],
+    'Portuguese (Brazil)': ['HTML Preview: Live Code Editor', 'See the Page as You Edit'],
+    Russian: ['JSON Editor: Code & Text Files', 'Edit, Find and Replace, Save'],
+    Vietnamese: ['HTML Reader & File Opener', 'Open HTM & TXT Attachments'],
+    'Chinese (Simplified)': ['TXT Reader & Text File Editor', 'Markdown, JSON & XML Viewer'],
+    'Chinese (Traditional)': ['SVG Viewer & HTML File Reader', 'Zoom, Search & Save as PDF'],
+  };
+  for (const [, lang, name, nl, sub, sl, kw, kl] of rows) {
+    const l = lang.trim();
+    assert.deepEqual([name, sub], want[l], l);
+    assert.equal(name.length, Number(nl), `${l} name count`);
+    assert.equal(sub.length, Number(sl), `${l} subtitle count`);
+    assert.ok(name.length <= 30 && sub.length <= 30, l);
+    assert.equal(Buffer.byteLength(kw), Number(kl), `${l} keyword count`);
+    assert.ok(Buffer.byteLength(kw) <= 100, l);
+    const list = kw.split(',');
+    assert.equal(new Set(list).size, list.length, `${l} repeats`);
+    const banned = new Set(words(`${name} ${sub}`));
+    for (const w of list) assert.ok(!banned.has(w), `${l}: ${w}`);
+  }
+  // English (U.S.) and Spanish (Mexico) are unchanged (checked above).
+  assert.match(meta, /## Name \(24\/30\)\nHTML Viewer: Code Editor/);
+});
+
+test('prices as set in App Store Connect; the tested build', () => {
+  assert.match(meta, /`html_pro_weekly`: auto-renewing weekly, \$4\.99\/week, 3-day free trial/);
+  assert.match(meta, /`html_pro_yearly`: auto-renewing yearly, \$14\.99\/year\./);
+  assert.match(meta, /`html_pro_lifetime`: non-consumable, \$19\.99 one time\./);
+  assert.match(meta, /Tested build: 1\.0\.0 build 2/);
+});
+
+test('screenshots: six in each size, RGB with no alpha and sRGB, from the app’s own 4x screens; the paywall review shot at 1179x2556', () => {
+  const png = (f) => {
+    const b = readFileSync(`${ROOT}store/screenshots/${f}`);
+    return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), depth: b[24], color: b[25], srgb: b.includes(Buffer.from('iCCP')) || b.includes(Buffer.from('sRGB')) };
+  };
+  for (const [dir, w, h] of [['67', 1320, 2868], ['61', 1206, 2622]]) {
+    for (let i = 1; i <= 6; i++) {
+      const p = png(`${dir}/${i}.png`);
+      assert.deepEqual([p.w, p.h, p.depth, p.color], [w, h, 8, 2], `${dir}/${i}.png: size, 8 bit, RGB no alpha`);
+      assert.ok(p.srgb, `${dir}/${i}.png sRGB`);
+    }
+  }
+  const pay = png('paywall.png');
+  assert.deepEqual([pay.w, pay.h, pay.color], [1179, 2556, 2]);
+  const js = readFileSync(`${ROOT}store/screenshots.js`, 'utf8');
+  assert.match(js, /if \(sw > meta\.width\) throw new Error/, 'never upscaled');
+  for (const f of ['page', 'source-find', 'editor', 'open-from-mail', 'pdf', 'recent']) {
+    const b = readFileSync(`${ROOT}store/screens/${f}.png`);
+    assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [1572, 3408], `${f}: 393x852 at 4x`);
+  }
+  const caps = [...js.matchAll(/caption: '([^']+)'/g)].map((m) => m[1]);
+  const plan = [...section('Screenshots').matchAll(/^\d\. "([^"]+)"/gm)].map((m) => m[1]);
+  assert.deepEqual(caps, plan, 'captions match the plan');
+  assert.match(section('Screenshots'), /2\. "See and Search the Code": .*find bar as build 2 has it/);
+  assert.match(section('Screenshots'), /\$4\.99 a week \(3 days free, then \$4\.99 a week, No payment now\), \$14\.99 a year and \$19\.99 once/);
+});
