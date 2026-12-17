@@ -25,6 +25,7 @@ a { color:var(--ink); text-decoration-thickness:1.5px; text-underline-offset:3px
 details { background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:12px 16px; margin:8px 0; }
 summary { font-weight:600; cursor:pointer; }
 ol, ul { padding-left:22px; }
+.guides li { margin:6px 0; }
 footer { margin-top:56px; padding-top:18px; border-top:1px solid var(--rule); color:var(--faint); font-size:14px; }
 footer a { margin-right:14px; color:var(--soft); }
 @media (max-width:560px) { h1 { font-size:36px; } }
