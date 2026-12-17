@@ -1,0 +1,28 @@
+1.0.1 renders and checks, Dec 17, 2026. The app's own Intro, TrialSteps and Paywall components on react-native-web (throwaway harness, not in the repo), StoreKit stubbed: Weekly $4.99 with a 3-day free trial the Apple ID can get, or with no introductory offer; Yearly $14.99; Lifetime $19.99. Each run taps through first launch as App.tsx does, then buys Weekly on the onboarding paywall and on the upgrade screen (from Settings).
+
+ok   with trial, light: trial screen says 3 days, then $4.99 a week, No payment now
+ok   with trial, light: onboarding paywall shows the trial in the headline, the weekly row, No payment now and the disclosure
+ok   with trial, light: the reminder screen asked for notifications
+ok   with trial, light: buying Weekly in its trial scheduled the one reminder
+ok   with trial, light: upgrade screen shows the trial on the weekly row and No payment now, not in the headline
+ok   with trial, light: with notifications allowed, buying Weekly in its trial schedules the reminder and "Pro is on" mentions it
+ok   no trial, light: first launch went from the third screen straight to the paywall; no trial, reminder or "No payment now" anywhere on screen
+ok   no trial, light: Weekly $4.99 a week, Yearly $14.99 a year, Lifetime $19.99 once
+ok   no trial, light: no notification permission asked
+ok   no trial, light: no eligibility check, since StoreKit reports no introductory offer
+ok   no trial, light: buying Weekly with no trial scheduled no reminder
+ok   no trial, light: upgrade screen has no trial, reminder or "No payment now"
+ok   no trial, light: with notifications allowed, buying Weekly shows "Pro is on" with nothing of a trial or reminder, and none is scheduled
+ok   with trial, dark: trial screen says 3 days, then $4.99 a week, No payment now
+ok   with trial, dark: onboarding paywall shows the trial in the headline, the weekly row, No payment now and the disclosure
+ok   with trial, dark: the reminder screen asked for notifications
+ok   with trial, dark: buying Weekly in its trial scheduled the one reminder
+ok   with trial, dark: upgrade screen shows the trial on the weekly row and No payment now, not in the headline
+ok   with trial, dark: with notifications allowed, buying Weekly in its trial schedules the reminder and "Pro is on" mentions it
+ok   no trial, dark: first launch went from the third screen straight to the paywall; no trial, reminder or "No payment now" anywhere on screen
+ok   no trial, dark: Weekly $4.99 a week, Yearly $14.99 a year, Lifetime $19.99 once
+ok   no trial, dark: no notification permission asked
+ok   no trial, dark: no eligibility check, since StoreKit reports no introductory offer
+ok   no trial, dark: buying Weekly with no trial scheduled no reminder
+ok   no trial, dark: upgrade screen has no trial, reminder or "No payment now"
+ok   no trial, dark: with notifications allowed, buying Weekly shows "Pro is on" with nothing of a trial or reminder, and none is scheduled

@@ -134,7 +134,7 @@ test('all ten listings: the eight extra ones as entered, each name and subtitle 
 });
 
 test('prices as set in App Store Connect; the tested build', () => {
-  assert.match(meta, /`html_pro_weekly`: auto-renewing weekly, \$4\.99\/week, 3-day free trial/);
+  assert.match(meta, /`html_pro_weekly`: auto-renewing weekly, \$4\.99\/week\. /);
   assert.match(meta, /`html_pro_yearly`: auto-renewing yearly, \$14\.99\/year\./);
   assert.match(meta, /`html_pro_lifetime`: non-consumable, \$19\.99 one time\./);
   assert.match(meta, /Tested build: 1\.0\.0 build 2/);

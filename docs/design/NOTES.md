@@ -44,6 +44,14 @@ Nothing here is Cash Counter's: no steel tray, no deposit-slip blue, no amber, n
 
 `proof/` holds the open-a-file proof in Chromium (`node store/page-proof.mjs`): the sample page from the app's copy with its relative style sheet and chart, find in page by fragment, the dark page, and results.txt.
 
+## 1.0.1 renders (Dec 17, 2026)
+
+`1.0.1/` holds first launch and the upgrade screen as StoreKit reports them on either side of the day the weekly trial ends, light and dark, 393x852 points at 2x, with the store's prices ($4.99 a week, $14.99 a year, $19.99 once). From the app's own Intro, TrialSteps and Paywall components on react-native-web with StoreKit stubbed (a throwaway harness, not in the repo), tapped through as App.tsx runs first launch; Inter stands in for the iPhone's system font, and the status bar is drawn.
+
+- `with-trial/`: the three intro screens, the trial screen, the reminder screen, the onboarding paywall ("HTML Viewer Pro. 3 days free first.") and the upgrade screen from Settings ("3 days free, then $4.99 a week", "No payment now").
+- `no-trial/`: the three intro screens, then straight to the onboarding paywall, and the upgrade screen: "HTML Viewer Pro.", Weekly "$4.99 a week", no "No payment now", no trial in the small print.
+- `results.txt`: the 26 checks made while rendering, including what buying Weekly does with and without the trial.
+
 ## Icon
 
 **Chosen (Nov 27, 2026): 1, Folio.** A white page with a folded corner on the reading-lamp teal (#0B6E66): text lines in its top half, teal code brackets and an ink slash in its lower half. `CHOSEN = 'folio'` in `store/icon.js`; `node store/icon.js` writes every shipped file from it:
