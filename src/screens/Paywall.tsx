@@ -38,7 +38,7 @@ const REASON: Record<PaywallReason, { title: string; line: string }> = {
  *    close button appears after 3 seconds.
  *  - in-app (Edit, a second PDF, a fourth file kept, folders, source
  *    themes, or Settings): no trial advertised in the headline.
- * Weekly is listed first and preselected on both. Prices and trial lengths
+ * Lifetime is listed first and preselected on both. Prices and trial lengths
  * always come from StoreKit. Restore on both.
  */
 export default function PaywallModal({ privacyUrl, onboarding = false, hero }: { privacyUrl: string; onboarding?: boolean; hero?: React.ReactNode }) {

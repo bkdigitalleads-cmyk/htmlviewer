@@ -54,13 +54,12 @@ export function planTypeOf(packageType: string): PlanType | null {
 }
 
 /**
- * The plans shown, in order: weekly first (it carries the free trial), then
- * yearly, then lifetime, on the onboarding paywall and in the app alike.
- * (Signature Maker put lifetime first in the app; this app was briefed with
- * weekly first and preselected everywhere.)
+ * The plans shown, in order: lifetime first (one payment), then yearly, then
+ * weekly, on the onboarding paywall and in the app alike. Lifetime is also
+ * the preselected plan. (Weekly led until this version.)
  */
 export function planOrder(_onboarding: boolean): PlanType[] {
-  return ['WEEKLY', 'ANNUAL', 'LIFETIME'];
+  return ['LIFETIME', 'ANNUAL', 'WEEKLY'];
 }
 
 /** The preselected plan among those the store returned. */
