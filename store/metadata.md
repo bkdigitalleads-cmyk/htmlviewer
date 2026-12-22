@@ -109,7 +109,7 @@ Permissions: none at install and none for the app to work. No camera, microphone
 - Subscription group "HTML Viewer Pro".
 - `html_pro_weekly`: auto-renewing weekly, $4.99/week. RevenueCat package `$rc_weekly`. Listed first and preselected on both paywalls. Its 3-day free trial (introductory offer) is ended in App Store Connect on the day 1.0.1 is approved; after that Weekly has no trial. The app reads the offer from StoreKit for each Apple ID, so the trial screens, the trial wording, "No payment now" and the reminder show only while StoreKit reports a trial that Apple ID can still get, before and after that day alike.
 - `html_pro_yearly`: auto-renewing yearly, $14.99/year. RevenueCat package `$rc_annual`.
-- `html_pro_lifetime`: non-consumable, $19.99 one time. RevenueCat package `$rc_lifetime`.
+- `html_pro_lifetime`: non-consumable, $9.99 one time. RevenueCat package `$rc_lifetime`.
 - Prices as set in App Store Connect. The purchase review screenshot (store/screenshots/paywall.png) shows them. The older design renders in docs/design/after used $19.99 a year and $24.99 once as sample values; they are not store images.
 - RevenueCat: entitlement `pro` (attach all three products), offering `default` with the three packages.
 - Prices and trial text in the app always come from StoreKit through RevenueCat.

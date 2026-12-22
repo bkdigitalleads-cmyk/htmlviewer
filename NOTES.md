@@ -2,6 +2,10 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-21: Website and store notes only (branch claude/site-lifetime-price). No app code, no version change, no build.
+  - Lifetime went from $19.99 to $9.99 in App Store Connect on Dec 21 at about 11:35pm ET, on Brian's word. The price is live for every version at once.
+  - docs/index.html (visible answer and its FAQ data), edit-html.html, support.html, html-to-pdf.html, open-html-file.html: "$19.99 once" now reads "$9.99 once". store/metadata.md product line updated.
+  - Noticed, not changed: store/screenshots/paywall.png shows the old price and the old plan order. It is the purchase review screenshot and should be retaken from 1.0.2.
 - 2026-12-21: 1.0.2 build 4 (branch claude/lifetime-first, pull request, NOT merged; merging starts a build). One change: the upgrade screen lists Lifetime first and preselects it, then Yearly, then Weekly.
   - src/offer.ts: planOrder returns Lifetime, Yearly, Weekly. preselect follows it, so Lifetime is selected when the store returns it, otherwise Yearly.
   - Prices, trial wording, the subscription disclosure, Restore, Terms and Privacy are untouched. No price is in the code.
