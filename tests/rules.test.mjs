@@ -112,10 +112,10 @@ test('text size and source size steps hold at the ends; paper by region; dates r
 
 // ---------- engine copy: plans and trial ----------
 
-test('plans: three rows, weekly first and preselected on both paywalls; disclosure has every price', () => {
+test('plans: three rows, lifetime first and preselected on both paywalls; disclosure has every price', () => {
   for (const onb of [true, false]) {
-    assert.deepEqual(O.planOrder(onb), ['WEEKLY', 'ANNUAL', 'LIFETIME']);
-    assert.equal(O.preselect(['LIFETIME', 'ANNUAL', 'WEEKLY'], onb), 'WEEKLY');
+    assert.deepEqual(O.planOrder(onb), ['LIFETIME', 'ANNUAL', 'WEEKLY']);
+    assert.equal(O.preselect(['LIFETIME', 'ANNUAL', 'WEEKLY'], onb), 'LIFETIME');
   }
   assert.equal(O.trialLabelFrom({ price: 0, periodNumberOfUnits: 3, periodUnit: 'DAY' }, true), '3 days free');
   assert.equal(O.trialLabelFrom({ price: 0, periodNumberOfUnits: 3, periodUnit: 'DAY' }, false), null);

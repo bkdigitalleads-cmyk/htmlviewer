@@ -78,8 +78,8 @@ test('app.json: identity as briefed, iPhone only, no permissions, push entitleme
   assert.equal(app.name, 'HTML Viewer');
   assert.equal(app.slug, 'htmlviewer');
   assert.equal(app.ios.bundleIdentifier, 'com.bwk.htmlviewer');
-  assert.equal(app.version, '1.0.1');
-  assert.equal(app.ios.buildNumber, '3', '1.0.1 build 3: the release that goes out as the weekly trial ends');
+  assert.equal(app.version, '1.0.2');
+  assert.equal(app.ios.buildNumber, '4', '1.0.2 build 4: lifetime listed first on the upgrade screen');
   assert.equal(app.ios.supportsTablet, false);
   assert.equal(app.owner, 'bkdeveloper123');
   assert.equal(app.ios.infoPlist.LSApplicationCategoryType, 'public.app-category.developer-tools');

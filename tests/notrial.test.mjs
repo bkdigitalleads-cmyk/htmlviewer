@@ -31,8 +31,8 @@ test('no introductory offer from StoreKit: no trial length, no label, eligible o
 
 test('no trial: the plan order and preselection do not change', () => {
   for (const onb of [true, false]) {
-    assert.deepEqual(O.planOrder(onb), ['WEEKLY', 'ANNUAL', 'LIFETIME']);
-    assert.equal(O.preselect(['WEEKLY', 'ANNUAL', 'LIFETIME'], onb), 'WEEKLY');
+    assert.deepEqual(O.planOrder(onb), ['LIFETIME', 'ANNUAL', 'WEEKLY']);
+    assert.equal(O.preselect(['WEEKLY', 'ANNUAL', 'LIFETIME'], onb), 'LIFETIME');
   }
   assert.deepEqual(['WEEKLY', 'ANNUAL', 'LIFETIME'].map(O.planTitle), ['Weekly', 'Yearly', 'Lifetime, pay once']);
 });
