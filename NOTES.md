@@ -2,6 +2,15 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-29: version 1.0.3 build 5 (from 1.0.2 build 4; branch claude/trial-wait-and-headline, pull request, NOT merged). Two small changes from the simulator sweep of Dec 27, applied as its saved patches, unchanged.
+  - Time limit on the App Store wait: src/trial.ts gains `withTrialWait` (5 seconds); src/screens/Intro.tsx and src/screens/Paywall.tsx use it, so the intro and the upgrade screen carry on as if there is no free trial when the App Store does not answer. Same change as in Barometer, Shot Log and Estimate Maker.
+  - Upgrade screen headline: it says "free first" only while Weekly, the plan with the trial, is the picked plan. The store has no trial on this app now, so today this changes nothing on screen.
+  - Numbers: app.json, package.json, package-lock.json, tests/engine.test.mjs. New tests/wiring.test.mjs reads the three files as text and checks both changes are in place.
+  - Not shown in the simulator: the sweep ran the intro once and it went straight through; the time limit itself was not seen firing in this app.
+  - This build is to be made on Brian's Mac, not in Expo's cloud. When the pull request is merged after that, the merge commit message must carry `[eas skip]`, or the EAS workflow builds number 5 a second time and the upload fails.
+  - Noticed, not changed (same sweep): sharing a file into the app when it already has that file leaves two rows with the same name.
+  - Test fix: the copy test failed on main since the search console ownership file went into docs/ (its fixed name trips the brand name check). tests/engine.test.mjs now leaves that one file out of the copy check.
+  - Checked: npx tsc --noEmit and npm test pass. src/purchases.ts untouched.
 - 2026-12-21: Website and store notes only (branch claude/site-lifetime-price). No app code, no version change, no build.
   - Lifetime went from $19.99 to $9.99 in App Store Connect on Dec 21 at about 11:35pm ET, on Brian's word. The price is live for every version at once.
   - docs/index.html (visible answer and its FAQ data), edit-html.html, support.html, html-to-pdf.html, open-html-file.html: "$19.99 once" now reads "$9.99 once". store/metadata.md product line updated.

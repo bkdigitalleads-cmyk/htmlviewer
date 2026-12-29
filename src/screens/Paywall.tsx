@@ -6,7 +6,7 @@ import { useTheme, radius, space, type, Theme } from '../theme';
 import { useApp } from '../state';
 import type { PaywallReason } from '../gates';
 import { getOffering, purchasePackage, restorePurchases, isBillingAvailable } from '../purchases';
-import { getTrialEligibleIds, trialLabel } from '../trial';
+import { getTrialEligibleIds, trialLabel, withTrialWait } from '../trial';
 import { cancelTrialReminder, scheduleTrialReminderIfTrial } from '../reminder';
 import { disclosureText, planOrder, planTitle, planTypeOf, preselect, PlanType } from '../offer';
 import { TERMS_URL } from '../links';
@@ -70,7 +70,7 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
     (async () => {
       const off = await getOffering();
       setOffering(off);
-      setTrialEligible(await getTrialEligibleIds(off?.availablePackages ?? []));
+      setTrialEligible(await withTrialWait(getTrialEligibleIds(off?.availablePackages ?? []), new Set<string>()));
       const pkgs = (off?.availablePackages ?? []).filter((p) => planTypeOf(p.packageType) != null);
       const pick = preselect(pkgs.map((p) => p.packageType), onboarding);
       setSelected(pkgs.find((p) => p.packageType === pick) ?? null);
@@ -135,7 +135,8 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
   const disclosure = disclosureText({ weekly: weeklyPkg?.product.priceString, yearly: yearlyPkg?.product.priceString, lifetime: lifetimePkg?.product.priceString, trial: weeklyTrial });
 
   const copy = REASON[reason];
-  const headline = shownTrial ? `${copy.title} ${shownTrial[0].toUpperCase()}${shownTrial.slice(1)} first.` : copy.title;
+  // The headline follows the picked plan: "free first" only while Weekly, the plan with the trial, is picked.
+  const headline = shownTrial ? (selected?.identifier === weeklyPkg?.identifier ? `${copy.title} ${shownTrial[0].toUpperCase()}${shownTrial.slice(1)} first.` : copy.title) : copy.title;
 
   return (
     <Modal visible={visible} animationType={MODAL_ANIMATION} presentationStyle="fullScreen" onRequestClose={close}>
