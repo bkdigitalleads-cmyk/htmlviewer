@@ -1,6 +1,6 @@
 {
   "name": "htmlviewer",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "main": "index.ts",
   "dependencies": {
     "expo": "~57.0.12",

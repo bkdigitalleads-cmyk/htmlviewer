@@ -83,7 +83,7 @@ NOTHING LEAVES THE PHONE
 • Paste code from the clipboard to start a new file
 
 HTML VIEWER PRO
-Free forever: open and preview any file, view the source, find, copy, your last three recent files and your first PDF. Pro adds editing with the live page and saving, find and replace, every PDF after the first, every recent file with folders, and source themes and font size. Pro comes as a Weekly or Yearly subscription, or Lifetime with one payment.
+Free forever: open and preview any file, view the source, find, copy, your last three recent files and your first PDF. Pro adds editing with the live page and saving, find and replace, every PDF after the first, every recent file with folders, and source themes and font size. Pro comes as a Weekly subscription, or Lifetime with one payment.
 
 Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://bkdigitalleads-cmyk.github.io/htmlviewer/privacy.html
@@ -108,7 +108,7 @@ Permissions: none at install and none for the app to work. No camera, microphone
 ## Pricing and RevenueCat
 - Subscription group "HTML Viewer Pro".
 - `html_pro_weekly`: auto-renewing weekly, $4.99/week. RevenueCat package `$rc_weekly`. Listed first and preselected on both paywalls. Its 3-day free trial (introductory offer) is ended in App Store Connect on the day 1.0.1 is approved; after that Weekly has no trial. The app reads the offer from StoreKit for each Apple ID, so the trial screens, the trial wording, "No payment now" and the reminder show only while StoreKit reports a trial that Apple ID can still get, before and after that day alike.
-- `html_pro_yearly`: auto-renewing yearly, $14.99/year. RevenueCat package `$rc_annual`.
+- `html_pro_yearly`: auto-renewing yearly, $14.99/year. RevenueCat package `$rc_annual`. Not offered since Dec 29, 2026: the package was taken out of offering `default` in RevenueCat on Brian's word, because it cost more than Lifetime ($9.99). The product stays in App Store Connect and on entitlement `pro`, and the app shows whatever plans the offering returns, so putting the package back brings the row back with no build.
 - `html_pro_lifetime`: non-consumable, $9.99 one time. RevenueCat package `$rc_lifetime`.
 - Prices as set in App Store Connect. The purchase review screenshot (store/screenshots/paywall.png) shows them. The older design renders in docs/design/after used $19.99 a year and $24.99 once as sample values; they are not store images.
 - RevenueCat: entitlement `pro` (attach all three products), offering `default` with the three packages.
@@ -123,7 +123,7 @@ Permissions: none at install and none for the app to work. No camera, microphone
 ## App Review note (paste into ASC, Notes)
 HTML Viewer opens HTML, code and text files the user already has (for example an .html attachment in Mail) and shows them as a page and as source code. It does not browse the web: there is no address bar and no way to type a web address. Links inside a page open in the system browser, outside the app. Pages are shown from the app's own copy of the file; a page can only read files in its own folder, scripts are off by default for files from other apps, and pictures from the web are off by default too. There is no account, sign-in or server; files stay on the device unless the user shares them.
 
-First launch: three short screens, then the paywall with three plans: Weekly and Yearly (auto-renewing subscriptions) and Lifetime (one payment), each with its price from the App Store; the close button (X, top right) appears after 3 seconds. Closing it shows a small sheet ("Reading is free.") and the app opens. Only when the App Store reports an introductory offer on Weekly that the Apple ID can still get do two short screens about it come before the paywall, and the second may ask to send one local notification before that offer ends. With no such offer they are skipped and nothing asks for notifications.
+First launch: three short screens, then the paywall with two plans: Weekly (an auto-renewing subscription) and Lifetime (one payment), each with its price from the App Store; the close button (X, top right) appears after 3 seconds. Closing it shows a small sheet ("Reading is free.") and the app opens. Only when the App Store reports an introductory offer on Weekly that the Apple ID can still get do two short screens about it come before the paywall, and the second may ask to send one local notification before that offer ends. With no such offer they are skipped and nothing asks for notifications.
 
 Free: opening and previewing any file, viewing the source, find in page and in source, copy, the last three recent files, and the first PDF export. Pro adds editing with live preview and saving, find and replace, every PDF after the first, every recent file with folders, and source themes and font size. The in-app paywall opens on Edit, on a second PDF export, on a fourth recent file being kept (once per launch; the file still opens), from folders and source themes, and from Settings. Every paywall has Restore purchases, Terms of Use and the Privacy Policy, and closes with the X.
 

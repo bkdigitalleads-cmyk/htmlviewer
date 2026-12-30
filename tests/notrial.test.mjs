@@ -117,15 +117,15 @@ test('upgrade screens: trial wording only from the weekly package StoreKit repor
   assert.ok(!TRIAL_WORDS.test(reasons), 'the headlines and their lines never promise a trial');
 });
 
-test('store text: the description and the review note name the three plans with no trial; What’s New for 1.0.1', () => {
+test('store text: the description and the review note name the plans on offer with no trial; What’s New for 1.0.1', () => {
   assert.match(meta, /^# HTML Viewer, App Store metadata \(1\.0\.1\)/);
   const d = section('Description');
-  assert.match(d, /Pro comes as a Weekly or Yearly subscription, or Lifetime with one payment\./);
+  assert.match(d, /Pro comes as a Weekly subscription, or Lifetime with one payment\./);
   assert.ok(!/trial|introductory/i.test(d), 'the description says nothing of a trial');
   assert.ok(!/trial/i.test(section('Promotional text')));
   const n = section('App Review note');
   assert.ok(!/trial/i.test(n), 'the review note says nothing of a trial');
-  assert.match(n, /three plans: Weekly and Yearly \(auto-renewing subscriptions\) and Lifetime \(one payment\), each with its price from the App Store/);
+  assert.match(n, /two plans: Weekly \(an auto-renewing subscription\) and Lifetime \(one payment\), each with its price from the App Store/);
   assert.match(n, /With no such offer they are skipped and nothing asks for notifications\./);
   const w = section("What's New (1.0.1)");
   assert.equal(w, 'A small maintenance update. Opening files, reading pages, Source, find and PDF work as before.');

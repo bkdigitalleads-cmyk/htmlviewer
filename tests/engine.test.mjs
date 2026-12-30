@@ -78,8 +78,8 @@ test('app.json: identity as briefed, iPhone only, no permissions, push entitleme
   assert.equal(app.name, 'HTML Viewer');
   assert.equal(app.slug, 'htmlviewer');
   assert.equal(app.ios.bundleIdentifier, 'com.bwk.htmlviewer');
-  assert.equal(app.version, '1.0.2');
-  assert.equal(app.ios.buildNumber, '4', '1.0.2 build 4: lifetime listed first on the upgrade screen');
+  assert.equal(app.version, '1.0.3');
+  assert.equal(app.ios.buildNumber, '5', '1.0.3 build 5');
   assert.equal(app.ios.supportsTablet, false);
   assert.equal(app.owner, 'bkdeveloper123');
   assert.equal(app.ios.infoPlist.LSApplicationCategoryType, 'public.app-category.developer-tools');
@@ -124,7 +124,8 @@ test('purchases.ts is the engine copy: entitlement pro, offering current; the fo
 // ---------- copy ----------
 
 test('copy: no em dashes, exclamation marks, banned words or brand names in the app, the website or the store text', () => {
-  const files = [...SRC(), ...walk(`${ROOT}docs`, ['.html']), `${ROOT}store/metadata.md`];
+  // The search console ownership file is not copy: its name and one line are fixed by the search engine.
+  const files = [...SRC(), ...walk(`${ROOT}docs`, ['.html']).filter((f) => !/\/google[0-9a-f]+\.html$/.test(f)), `${ROOT}store/metadata.md`];
   const brands = /\b(safari|chrome|firefox|edge browser|opera|brave|vs ?code|visual studio|sublime|notepad\+\+|atom editor|textedit|textastic|koder|gmail|outlook|yahoo|dropbox|google|microsoft|adobe acrobat|word document|excel|whatsapp|telegram|slack|chatgpt|openai|jetbrains)\b/i;
   for (const f of files) {
     let s = readFileSync(f, 'utf8');
