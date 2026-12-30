@@ -67,7 +67,9 @@ test('the hand-over copy is only read: no File.open, no write, copy, move or ren
   assert.match(lib, /function readOnly\(f: File, step: KeepStep\): Uint8Array \{\s+try \{\s+return f\.bytesSync\(\);/);
   // Deleted only after the file is recorded, and a failed delete is ignored.
   const data = strip(read('src/data.tsx'));
-  assert.match(data, /const row = lib\.keepIncoming\(url\);[\s\S]*?kept = await store\(row\);[\s\S]*?lib\.releaseHandOver\(url\);\s+return kept;/);
+  // (Dec 30: recording goes through storeOutside, which reuses a kept file when the same one is shared again.)
+  assert.match(data, /const kept = await storeOutside\(lib\.keepIncoming\(url\)\);\s+lib\.releaseHandOver\(url\);\s+return kept;/);
+  assert.match(data, /const storeOutside = useCallback\([\s\S]*?return await store\(row\);\s+\} catch \{\s+lib\.removeFolder\(row\);\s+throw new lib\.Refused\(null, 'record'\);/);
   assert.match(lib, /export function releaseHandOver\(url: string\): void \{\s+if \(!isHandOver\(url\)\) return;\s+try \{[\s\S]*?\} catch \{/);
 });
 

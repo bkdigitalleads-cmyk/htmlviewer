@@ -73,3 +73,21 @@ export function takeDelivery(seen: Map<string, number>, url: string, now: number
   seen.set(url, now);
   return true;
 }
+
+/**
+ * The same file handed over again (shared twice from Mail, say): the kept
+ * files it could be a repeat of, newest first. A candidate came from
+ * outside the app, has the same name and is the same size; the caller then
+ * compares the bytes. A file made in the app, or a kept copy that was
+ * edited and saved over (so its size or bytes changed), is never a repeat.
+ */
+export function repeatCandidates<T extends { id: string; name: string; size: number; origin: string; openedAt: number }>(files: readonly T[], incoming: { id: string; name: string; size: number }): T[] {
+  return files.filter((f) => f.id !== incoming.id && f.origin === 'outside' && f.name === incoming.name && f.size === incoming.size).sort((a, b) => b.openedAt - a.openedAt);
+}
+
+/** True when two files hold exactly the same bytes. */
+export function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}

@@ -108,16 +108,18 @@ function Shell() {
   const keep = useCallback(
     async (make: () => Promise<FileRow>) => {
       const before = data.files.length;
+      const had = new Set(data.files.map((f) => f.id));
       try {
         const row = await make();
-        await show(row, before);
+        // A file already kept that was shared again is not a new file: it opens with no upgrade screen first.
+        await show(row, had.has(row.id) ? 0 : before);
       } catch (e: any) {
         // Never a native error's own text: a plain sentence, and in test builds the step that failed.
         const step: KeepStep = e instanceof Refused ? e.step : 'copy';
         Alert.alert('The file did not open', keepAlert(step, e instanceof Refused ? e.reason : null, testBuild));
       }
     },
-    [data.files.length, show, testBuild]
+    [data.files, show, testBuild]
   );
 
   // Handle waiting files once the app is ready and onboarding is done.
