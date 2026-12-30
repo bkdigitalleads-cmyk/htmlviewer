@@ -128,43 +128,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return row;
   }, []);
 
-  /** Keeps a handed-over file, records it, then deletes the hand-over copy (a failed delete is ignored). */
-  const keepIncoming = useCallback(
-    async (url: string) => {
-      const row = lib.keepIncoming(url);
-      let kept: FileRow;
-      try {
-        kept = await store(row);
-      } catch {
-        lib.removeFolder(row);
-        throw new lib.Refused(null, 'record');
-      }
-      lib.releaseHandOver(url);
-      return kept;
-    },
-    [store]
-  );
-  const keepPicked = useCallback(
-    async (sources: lib.Source[]) => {
-      const row = lib.keepFiles(sources, 'outside');
-      try {
-        return await store(row);
-      } catch {
-        lib.removeFolder(row);
-        throw new lib.Refused(null, 'record');
-      }
-    },
-    [store]
-  );
-  const keepPaste = useCallback(
-    (text: string) => {
-      const kind = sniffKind(text);
-      return store(lib.keepText(pasteName(kind), kind, text));
-    },
-    [store]
-  );
-  const keepSample = useCallback(() => store(lib.keepSample()), [store]);
-
   const update = useCallback(async (id: string, change: (f: FileRow) => FileRow) => {
     const db = await getDb();
     const cur = await repo.getFile(db, id);
@@ -174,6 +137,69 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setFiles((list) => list.map((f) => (f.id === id ? next : f)).sort((a, b) => b.openedAt - a.openedAt));
     return next;
   }, []);
+
+  /**
+   * Records a file just copied in from outside. When it is byte for byte a file already kept (the same
+   * attachment shared a second time), the new copy goes again and the kept one moves to the top instead,
+   * so the list never holds two rows for one file. Nothing is counted as newly kept then.
+   */
+  const storeOutside = useCallback(
+    async (row: FileRow) => {
+      let again: FileRow | null = null;
+      try {
+        const repeat = lib.findRepeat(row, await repo.listFiles(await getDb()));
+        if (repeat) again = await update(repeat.id, (f) => ({ ...f, openedAt: Date.now() }));
+      } catch {
+        // The check never stands in the way of keeping the file: it is kept as a new one.
+        again = null;
+      }
+      if (again) {
+        lib.removeFolder(row);
+        return again;
+      }
+      try {
+        return await store(row);
+      } catch {
+        lib.removeFolder(row);
+        throw new lib.Refused(null, 'record');
+      }
+    },
+    [store, update]
+  );
+
+  /** Keeps a handed-over file, records it, then deletes the hand-over copy (a failed delete is ignored). */
+  const keepIncoming = useCallback(
+    async (url: string) => {
+      const kept = await storeOutside(lib.keepIncoming(url));
+      lib.releaseHandOver(url);
+      return kept;
+    },
+    [storeOutside]
+  );
+  const keepPicked = useCallback(
+    async (sources: lib.Source[]) => {
+      const row = lib.keepFiles(sources, 'outside');
+      // Picked with its style sheets or pictures beside it: always its own entry, since the folder is not just the one file.
+      if (sources.length > 1) {
+        try {
+          return await store(row);
+        } catch {
+          lib.removeFolder(row);
+          throw new lib.Refused(null, 'record');
+        }
+      }
+      return storeOutside(row);
+    },
+    [store, storeOutside]
+  );
+  const keepPaste = useCallback(
+    (text: string) => {
+      const kind = sniffKind(text);
+      return store(lib.keepText(pasteName(kind), kind, text));
+    },
+    [store]
+  );
+  const keepSample = useCallback(() => store(lib.keepSample()), [store]);
 
   const touch = useCallback(
     (id: string) => {

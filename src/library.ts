@@ -17,7 +17,7 @@ import { copyName, isWorkingFile, lastPart, safeFileName, safeRelPath, uniqueNam
 import { cssRefs, FolderFile, planFolder, references } from './page';
 import type { FileRow } from './db/repo';
 import type { Origin } from './rules';
-import { isHandOver, keepAlert, KeepStep } from './incoming';
+import { isHandOver, keepAlert, KeepStep, repeatCandidates, sameBytes } from './incoming';
 import { SAMPLE_FILES, SAMPLE_NAME } from './sample';
 
 /** Files over this size do not open (a page this big is almost never one file a person reads). */
@@ -206,6 +206,30 @@ export function keepFiles(sources: Source[], origin: Origin, now = Date.now()): 
 /** A file handed over by another app (Open in, the share sheet). The hand-over copy is only read here. */
 export function keepIncoming(url: string, now = Date.now()): FileRow {
   return keepFiles([{ uri: url, name: lastPart(url) }], 'outside', now);
+}
+
+/**
+ * The file already kept that a newly kept one repeats byte for byte, if any
+ * (the same attachment shared a second time). Only read access is used, and
+ * a kept file that cannot be read is simply not a match.
+ */
+export function findRepeat(row: FileRow, files: readonly FileRow[]): FileRow | null {
+  const candidates = repeatCandidates(files, row);
+  if (candidates.length === 0) return null;
+  let mine: Uint8Array;
+  try {
+    mine = mainFile(row).bytesSync();
+  } catch {
+    return null;
+  }
+  for (const f of candidates) {
+    try {
+      if (sameBytes(mainFile(f).bytesSync(), mine)) return f;
+    } catch {
+      // not a match
+    }
+  }
+  return null;
 }
 
 /** After a kept file is recorded: deletes the hand-over copy (Inbox or *-Inbox). A failed delete is ignored; iOS clears it in time. */
