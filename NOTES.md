@@ -2,6 +2,13 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-29 (night): no version or build change, no app code. The Yearly plan is off the upgrade screen, on Brian's word.
+  - Why: Yearly was $14.99 a year beside Lifetime at $9.99 once, so it cost more than owning the app and read as a mistake. Weekly ($4.99, no trial) stays as the other choice. Lifetime stays at $9.99 until the Jan 16 read.
+  - How: the `$rc_annual` package was removed from offering `default` in RevenueCat at about 10:20pm ET. Nothing in the app changed: the upgrade screen lists the plans the offering returns and the legal line is built from the same plans (src/offer.ts `disclosureText`), on the live 1.0.2 and on 1.0.3 alike. html_pro_yearly stays in App Store Connect and on entitlement `pro`. Putting the package back brings the row back.
+  - Text brought in line: the App Store description and review note of 1.0.3 (all ten listings, in App Store Connect), store/metadata.md, the five website pages that named the yearly price, and tests/notrial.test.mjs, which checks the description and the review note.
+  - Checked: RevenueCat shows two packages, Lifetime and Weekly. App Store Connect read back zero introductory offers on html_pro_weekly. `npx tsc --noEmit` and `npm test` pass.
+  - Not checked on a phone yet: the two-row upgrade screen itself.
+  - Noticed, not changed: store/metadata.md still says Weekly is "listed first and preselected"; Lifetime has been first since 1.0.2.
 - 2026-12-29: version 1.0.3 build 5 (from 1.0.2 build 4; branch claude/trial-wait-and-headline, pull request, NOT merged). Two small changes from the simulator sweep of Dec 27, applied as its saved patches, unchanged.
   - Time limit on the App Store wait: src/trial.ts gains `withTrialWait` (5 seconds); src/screens/Intro.tsx and src/screens/Paywall.tsx use it, so the intro and the upgrade screen carry on as if there is no free trial when the App Store does not answer. Same change as in Barometer, Shot Log and Estimate Maker.
   - Upgrade screen headline: it says "free first" only while Weekly, the plan with the trial, is the picked plan. The store has no trial on this app now, so today this changes nothing on screen.
